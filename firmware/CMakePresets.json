@@ -16,12 +16,27 @@
         "PICO_BOARD": "pico2",
         "PCB_VERSION": "17"
       }
+    },
+    {
+        "name": "pcb17-debug",
+        "description": "Debug build (PCB v17)",
+        "displayName": "PCB v17 Debug",
+        "cacheVariables": {
+            "CMAKE_BUILD_TYPE": "Debug",
+            "PICO_BOARD": "pico2",
+            "PCB_VERSION": "17",
+            "PICO_DEOPTIMIZED_DEBUG": "1"
+        }
     }
   ],
   "buildPresets": [
     {
       "name": "default",
       "configurePreset": "default"
+    },
+    {
+            "name": "pcb17-debug",
+            "configurePreset": "pcb17-debug"
     }
   ]
 }
