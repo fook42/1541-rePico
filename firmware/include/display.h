@@ -18,7 +18,8 @@ enum {
     display_pointer_char,
     display_dir_char,
     display_disk_char,
-    display_cursor_char
+    display_cursor_char,
+    display_writeprot_on_char
  };
 
 

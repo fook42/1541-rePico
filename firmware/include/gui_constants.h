@@ -28,8 +28,7 @@ enum GUI_MODE{GUI_INFO_MODE, GUI_MENU_MODE, GUI_FILE_BROWSER, GUI_SELECTOR};
 #define disp_motor_off_s      "     "
 
 #define disp_writeprottxt_p   11,0
-#define disp_writeprot_on_s   "WP"
-#define disp_writeprot_off_s  "  "
+#define disp_writeprot_on_s   "\x07 "
 
 #define disp_modifiedtxt_p    14,0
 #define disp_modified_on_s    "M"
