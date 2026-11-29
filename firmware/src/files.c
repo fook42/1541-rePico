@@ -106,6 +106,7 @@ void handle_menu_image(void)
 
                     if((0 != hmi_dir_entry.fname[0]) && (FR_OK == fr))
                     {
+                        track_is_written = false;   // reset write-flag now to avoid writeback of new inserted image
                         uint8_t entry_type = open_dir_entry(hmi_dir_entry);
                         if (TYPE_VALID != entry_type)
                         {
