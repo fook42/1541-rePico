@@ -695,6 +695,8 @@ c16reset:
         }
         } ; VIC20
 
+        ;========================== irqs
+
         !ifndef VIC20 {
         !align $ff,0
 irq:    ldy #SELECTOR_COLOR
@@ -1279,10 +1281,11 @@ mw_killcode_comm:
 killcode_start:
         !pseudopc DRIVECODE_START {
         sei
-        lda     #$20
+        lda     #$20        ;1571 fast mode
         sta     $1801
         lda     #$00
         ldx     #$10
+        ;copy bit 7 to bit 4
 L1191:  bit     $1800
         bpl     L1191
         stx     $1800
@@ -2111,7 +2114,7 @@ fastload_stack:
         sty $2e
 +
         jsr 62158       ;restore vectors
-        lxa #$00    ;sys should return with 0 value
+        lxa #$00        ;sys should return with 0 value
         tay
         rts
 load_star_name:
@@ -2199,7 +2202,10 @@ fastload_init:
 fastload_stack:
 !pseudopc STACK_START {
         jmp print_load
+retry:
+load_addr_len = *+1
         lda #load_star_name_len
+load_addr_name = *+1
         ldx #<load_star_name
         ldy #>load_star_name
         jsr $ffbd     ; call SETNAM
@@ -2208,14 +2214,15 @@ fastload_stack:
         tay           ; $01 means: load to origin address
         jsr $ffba     ; call SETLFS
 FASTLOAD_EXOS:
-        lda #$0b
-        sta $d011
+        ;lda #$0b
+        ;sta $d011
         lda $01
         pha
         lda #$35
         sta $01
         lda #$00
         jsr $ffd5
+        bcs +
         lda $ae
         sta $2d
         lda $af
@@ -2225,7 +2232,12 @@ FASTLOAD_EXOS:
         cli
         lxa #$00        ;sys should return with 0 value
         tay
-        rts        
+        rts 
+
++       dec load_addr_len
+        inc load_addr_name
+        jmp retry
+       
 load_star_name:
         !text ":*"
 load_star_name_len = * - load_star_name
