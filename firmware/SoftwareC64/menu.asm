@@ -2214,8 +2214,8 @@ load_addr_name = *+1
         tay           ; $01 means: load to origin address
         jsr $ffba     ; call SETLFS
 FASTLOAD_EXOS:
-        ;lda #$0b
-        ;sta $d011
+        lda #$0b
+        sta $d011
         lda $01
         pha
         lda #$35
