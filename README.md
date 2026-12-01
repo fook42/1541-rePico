@@ -12,7 +12,7 @@ thanks to [BensonRSI](https://github.com/BensonRSI) for adding debugging documen
 ## Features ##
 
 latest version:
-- software: 1.7.3
+- software: 1.7.4
 - hardware: 1.7.0
 
 ### Hardware ###

@@ -2,7 +2,7 @@
  * header - routines for display
  *
  * Author: F00K42
- * Last change: 2026/02/09
+ * Last change: 2026/12/01
 ***********************************/
 
 #ifndef _DISPLAY_H_INCLUDE_

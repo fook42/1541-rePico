@@ -2,7 +2,7 @@
  * routines for OLED display
  *
  * Author: F00K42
- * Last change: 2021/09/19
+ * Last change: 2026/12/01
  ***********************************/
 
 // access OLED display controller SSD1306 via I2C 
@@ -58,15 +58,6 @@ const uint8_t OLED_customchars[][8] = {
     0b00111110
 },
 { // Diskimage
-//     0b00000000,
-//     0b01111111,
-//     0b11111111,
-//     0b11011111,
-//     0b10001001,
-//     0b11011111,
-//     0b11111111,
-//     0b11111111
-// },
     0b00000000,
     0b11110000,
     0b00111100,

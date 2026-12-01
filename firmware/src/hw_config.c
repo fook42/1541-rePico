@@ -29,9 +29,9 @@ static spi_t spi = {
     .sck_gpio = SPI_SCK,    // GPIO number (not Pico pin number)
     .mosi_gpio = SPI_MOSI,
     .miso_gpio = SPI_MISO,
-    //.baud_rate = 125 * 1000 * 1000 / 8  // 15625000 Hz
+    .baud_rate = 125 * 1000 * 1000 / 8  // 15625000 Hz
     //.baud_rate = 125 * 1000 * 1000 / 6  // 20833333 Hz
-    .baud_rate = 125 * 1000 * 1000 / 4  // 31250000 Hz
+    //.baud_rate = 125 * 1000 * 1000 / 4  // 31250000 Hz
     //.baud_rate = 125 * 1000 * 1000 / 2  // 62500000 Hz
 };
 

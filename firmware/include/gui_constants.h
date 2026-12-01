@@ -3,7 +3,7 @@
  *
  * original Author: Th.Kattanek
  * modified/adopted: F00K42
- * Last change: 2026/05/25
+ * Last change: 2026/12/01
 ***********************************/
 
 #ifndef GUI_CONSTANCY_H

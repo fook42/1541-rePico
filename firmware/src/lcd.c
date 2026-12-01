@@ -2,7 +2,7 @@
  * lcd routines for HD44780 displays
  *
  * Author: F00K42 / Th.Kattanek
- * Last change: 2026/10/28
+ * Last change: 2026/12/01
  ***********************************/
 
 // Ansteuerung eines HD44780 kompatiblen LCD im 4-Bit-Interfacemodus

@@ -2,7 +2,7 @@
  * header - version information
  *
  * Author: F00K42
- * Last change: 2026/10/28
+ * Last change: 2026/12/01
 ***********************************/
 
-#define VERSION "1.7.3"
+#define VERSION "1.7.4"
