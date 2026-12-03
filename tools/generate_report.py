@@ -122,7 +122,7 @@ def create_error_table(xml_file, html_file):
     
     print(f"HTML report generated: {html_file}")
 
-def create_clang_tidy_markdown(report_file):
+def create_clang_tidy_markdown(report_file, minimum_severity=None):
     if not os.path.exists(report_file):
         print(f"clang-tidy report not found: {report_file}")
         return
@@ -179,6 +179,8 @@ def create_clang_tidy_markdown(report_file):
             x["check"],
         ),
     ):
+        if minimum_severity == "medium" and finding["severity"] == "Niedrig":
+            continue
         print(
             f"| **{finding['severity']}** | `{finding['file']}` | "
             f"{finding['line']}:{finding['column']} | `{finding['check']}` | "
@@ -188,7 +190,8 @@ def create_clang_tidy_markdown(report_file):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--clang-tidy-markdown":
         report_file = sys.argv[2] if len(sys.argv) > 2 else "analysis-reports/clang-tidy-report.txt"
-        create_clang_tidy_markdown(report_file)
+        minimum_severity = "medium" if "--high-medium" in sys.argv[3:] else None
+        create_clang_tidy_markdown(report_file, minimum_severity)
     elif len(sys.argv) > 1 and sys.argv[1] == "--markdown":
         xml_file = sys.argv[2] if len(sys.argv) > 2 else "cppcheck-report.xml"
         create_markdown_table(xml_file)
