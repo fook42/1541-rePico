@@ -1,5 +1,8 @@
 name: Static Code Analysis
-on: [push]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   code-analysis:
@@ -36,34 +39,7 @@ jobs:
             
             # Install analysis tools
             sudo apt-get update && sudo apt-get install -y cppcheck clang-tidy
-            
-            # Run Cppcheck
-            cppcheck --version
-            cppcheck --enable=all --suppress=missingIncludeSystem \
-                     --output-file=cppcheck-report.xml \
-                     --check-level=exhaustive \
-                     --xml --xml-version=2 \
-                     -I firmware/include \
-                     firmware/src firmware/include || true
-            
-            # Generate detailed HTML report from XML
-            python3 tools/generate_report.py cppcheck-report.xml cppcheck-report.html
-            
-            # Run clang-tidy on C files
-            echo "Running clang-tidy analysis..."
-            mkdir -p build-analysis
-            cd build-analysis
-            cmake -DCMAKE_BUILD_TYPE=Release \
-                  -DCMAKE_EXPORT_COMPILE_COMMANDS=TRUE \
-                  -S ../firmware -B . -G Ninja > /dev/null 2>&1 || true
-            cd ..
-            
-            find firmware/src firmware/include -name "*.c" -type f > /tmp/c_files.txt
-            if [ -f build-analysis/compile_commands.json ]; then
-              clang-tidy -p build-analysis $(cat /tmp/c_files.txt) 2>&1 | tee clang-tidy-report.txt || true
-            else
-              clang-tidy $(cat /tmp/c_files.txt) 2>&1 | tee clang-tidy-report.txt || true
-            fi
+            bash tools/analyze.sh --all --report-dir analysis-reports
             
             # Generate summary
             {
@@ -72,12 +48,12 @@ jobs:
               echo "### Übersicht"
               echo ""
               echo "#### Cppcheck"
-              if [ -f cppcheck-report.xml ]; then
-                ERROR_COUNT=$(grep -c '<error' cppcheck-report.xml 2>/dev/null || echo 0)
+              if [ -f analysis-reports/cppcheck-report.xml ]; then
+                ERROR_COUNT=$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                 if [ "$ERROR_COUNT" -gt 0 ] 2>/dev/null; then
-                  ERRORS=$(grep -c 'severity="error"' cppcheck-report.xml 2>/dev/null || echo 0)
-                  WARNINGS=$(grep -c 'severity="warning"' cppcheck-report.xml 2>/dev/null || echo 0)
-                  STYLE=$(grep -c 'severity="style"' cppcheck-report.xml 2>/dev/null || echo 0)
+                  ERRORS=$(grep -c 'severity="error"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
+                  WARNINGS=$(grep -c 'severity="warning"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
+                  STYLE=$(grep -c 'severity="style"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                   echo "❌ Gesamt: $ERROR_COUNT Probleme"
                   if [ "$ERRORS" -gt 0 ] 2>/dev/null; then echo "  - Errors: $ERRORS"; fi
                   if [ "$WARNINGS" -gt 0 ] 2>/dev/null; then echo "  - Warnings: $WARNINGS"; fi
@@ -88,8 +64,8 @@ jobs:
               fi
               echo ""
               echo "#### clang-tidy"
-              if [ -f clang-tidy-report.txt ]; then
-                CLANG_ISSUES=$(grep -c "warning:" clang-tidy-report.txt 2>/dev/null || echo 0)
+              if [ -f analysis-reports/clang-tidy-report.txt ]; then
+                CLANG_ISSUES=$(grep -c "warning:" analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)
                 if [ "$CLANG_ISSUES" -gt 0 ] 2>/dev/null; then
                   echo "⚠️ $CLANG_ISSUES Warnungen gefunden"
                 else
@@ -98,8 +74,8 @@ jobs:
               fi
               echo ""
               echo "### Reports"
-              echo "📊 **Detaillierte HTML-Tabelle**: cppcheck-report.html (File, Line, Column, Severity, ID, Message)"
-              echo " **XML Report**: cppcheck-report.xml"
+              echo "📊 **Detaillierte HTML-Tabelle**: analysis-reports/cppcheck-report.html (File, Line, Column, Severity, ID, Message)"
+              echo " **XML Report**: analysis-reports/cppcheck-report.xml"
               echo ""
               echo "### Analysierte Verzeichnisse"
               echo "- firmware/src"
@@ -112,13 +88,24 @@ jobs:
               echo "---"
               echo ""
               echo "## 🔍 Detaillierte Fehlerliste"
-              if [ -f cppcheck-report.xml ]; then
-                ERROR_COUNT=$(grep -c '<error' cppcheck-report.xml 2>/dev/null || echo 0)
+              if [ -f analysis-reports/cppcheck-report.xml ]; then
+                ERROR_COUNT=$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                 if [ "$ERROR_COUNT" -gt 0 ] 2>/dev/null; then
                   echo ""
                   echo "### Cppcheck Fehlerdetails"
                   echo ""
-                  python3 tools/generate_report.py --markdown cppcheck-report.xml
+                  python3 tools/generate_report.py --markdown analysis-reports/cppcheck-report.xml
+                fi
+              fi
+              if [ -f analysis-reports/clang-tidy-report.txt ]; then
+                CLANG_ISSUES=$(grep -c "warning:" analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)
+                if [ "$CLANG_ISSUES" -gt 0 ] 2>/dev/null; then
+                  echo ""
+                  echo "### clang-tidy Findings nach Priorität"
+                  echo ""
+                  echo "Die Prioritäten sind für dieses Firmware-Projekt zugeordnet: undefiniertes Verhalten und Bounds-Verletzungen sind hoch, ungebundene String-Funktionen mittel, alle anderen Findings niedrig."
+                  echo ""
+                  python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt
                 fi
               fi
             } >> $GITHUB_STEP_SUMMARY
@@ -129,7 +116,7 @@ jobs:
         with:
           name: code-analysis-reports
           path: |
-            cppcheck-report.xml
-            cppcheck-report.html
-            clang-tidy-report.txt
+            analysis-reports/cppcheck-report.xml
+            analysis-reports/cppcheck-report.html
+            analysis-reports/clang-tidy-report.txt
           retention-days: 30
