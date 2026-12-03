@@ -27,6 +27,7 @@ enum {
     SOUND_1KHZ,
     SOUND_500HZ,
     SOUND_STEP,
+    SOUND_2KHZ,
     NUM_SOUNDS
 };
 

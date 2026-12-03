@@ -62,6 +62,7 @@ void update_gui(void)
         {
             key2_pressed = false;
             // next image...
+            turn_sound_on(SOUND_2KHZ);
             if (selected_image_nr<fb_dir_entry_count)
             {
                 seek_to_dir_entry(selected_image_nr, current_path);

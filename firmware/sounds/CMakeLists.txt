@@ -39,10 +39,11 @@ add_custom_command(
 # Generate the headers; depends on the tool binary as a plain file path.
 add_custom_target(GenShiftedWavData ALL
   WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-  DEPENDS ${GEN_SHIFTED_WAV_EXECUTABLE} song_8bit.pcm 1khz_8bit.pcm 500hz_8bit.pcm step_8bit.pcm
+  DEPENDS ${GEN_SHIFTED_WAV_EXECUTABLE} jingle5_8bit.pcm 1khz_8bit.pcm 500hz_8bit.pcm step_8bit.pcm 2khz_8bit.pcm
   COMMAND ${CMAKE_COMMAND} -E make_directory ${GENERATED_DIR}
-  COMMAND ${GEN_SHIFTED_WAV_EXECUTABLE} song_8bit.pcm ${GENERATED_DIR}/shiftedWavData.h   shifted_wav_data
+  COMMAND ${GEN_SHIFTED_WAV_EXECUTABLE} jingle5_8bit.pcm ${GENERATED_DIR}/shiftedWavData.h shifted_wav_data
   COMMAND ${GEN_SHIFTED_WAV_EXECUTABLE} 1khz_8bit.pcm ${GENERATED_DIR}/shiftedWavData1.h shifted_wav_data1
   COMMAND ${GEN_SHIFTED_WAV_EXECUTABLE} 500hz_8bit.pcm ${GENERATED_DIR}/shiftedWavData2.h shifted_wav_data2
   COMMAND ${GEN_SHIFTED_WAV_EXECUTABLE} step_8bit.pcm ${GENERATED_DIR}/shiftedWavData3.h shifted_wav_data3
-)
+  COMMAND ${GEN_SHIFTED_WAV_EXECUTABLE} 2khz_8bit.pcm ${GENERATED_DIR}/shiftedWavData4.h shifted_wav_data4
+  )
