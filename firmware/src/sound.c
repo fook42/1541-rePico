@@ -7,25 +7,28 @@
 
 #include "main.h"
 #include "sound.h"
-#include "shiftedWavData.h"
+#include "shiftedWavData.h" 
 #include "shiftedWavData1.h"
 #include "shiftedWavData2.h"
 #include "shiftedWavData3.h"
+#include "shiftedWavData4.h"
 #include <stdlib.h>
 
 // All selectable sounds: index → pointer to the PCM data.
-// 0 = song, 1 = 1kHz tone, 2 = 2kHz tone, 3 = step ramp
+// 0 = song, 1 = 1kHz tone, 2 = 500Hz tone, 3 = step ramp
 const uint32_t *sound_data[] = {
     shifted_wav_data,   // shiftedWavData.h
     shifted_wav_data1,  // shiftedWavData1.h
     shifted_wav_data2,  // shiftedWavData2.h
-    shifted_wav_data3   // shiftedWavData3.h
+    shifted_wav_data3,  // shiftedWavData3.h
+    shifted_wav_data4   // shiftedWavData4.h
 };
 const unsigned int sound_len[] = {
     shifted_wav_data_len,
     shifted_wav_data1_len,
     shifted_wav_data2_len,
-    shifted_wav_data3_len
+    shifted_wav_data3_len,
+    shifted_wav_data4_len
 };
 #define NUM_SOUNDS (sizeof(sound_data) / sizeof(sound_data[0]))
 
