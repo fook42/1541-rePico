@@ -324,7 +324,7 @@ if [ "$RUN_CPPCHECK" = true ]; then
             if [ "$ERROR_COUNT" -gt 0 ]; then
                 print_warning "$ERROR_COUNT findings found"
             else
-                print_success "No findings"
+                print_success "No findings, good job!"
             fi
         fi
     fi
