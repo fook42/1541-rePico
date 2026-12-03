@@ -131,6 +131,24 @@ now trigger a build
 make -j
 ```
 
+### static code analysis ###
+
+run static code analysis manually:
+
+```
+bash tools/analyze.sh --all
+```
+
+in VS Code/devcontainer you can also run the task:
+
+`Static Code Analysis`
+
+the script uses `PICO_SDK_PATH` and falls back to `build/pico-sdk` if the variable is not set.
+it configures CMake first and then runs cppcheck/clang-tidy using the generated compilation database.
+
+the GitHub workflow `Static Code Analysis` can also be started manually via
+`Actions -> Static Code Analysis -> Run workflow`.
+
 
 ## howto flash ##
 

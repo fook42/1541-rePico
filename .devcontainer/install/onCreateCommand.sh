@@ -8,6 +8,8 @@ sudo apt install -y --no-install-recommends \
   make \
   ninja-build \
   cmake \
+  cppcheck \
+  clang-tidy \
   git \
   wget \
   udev \

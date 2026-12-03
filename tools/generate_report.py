@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import xml.etree.ElementTree as ET
 import os
+import re
 import sys
 
 def create_markdown_table(xml_file):
@@ -121,8 +122,74 @@ def create_error_table(xml_file, html_file):
     
     print(f"HTML report generated: {html_file}")
 
+def create_clang_tidy_markdown(report_file):
+    if not os.path.exists(report_file):
+        print(f"clang-tidy report not found: {report_file}")
+        return
+
+    finding_pattern = re.compile(
+        r"^(?P<file>.+):(?P<line>\d+):(?P<column>\d+): warning: "
+        r"(?P<message>.*?)(?: \[(?P<check>[^\]]+)\])?$"
+    )
+    high_checks = {
+        "clang-analyzer-core.UndefinedBinaryOperatorResult",
+        "clang-analyzer-core.uninitialized.Assign",
+        "clang-diagnostic-array-bounds",
+    }
+    medium_checks = {
+        "clang-analyzer-security.insecureAPI.strcpy",
+    }
+    severity_order = {"Hoch": 0, "Mittel": 1, "Niedrig": 2}
+    findings = []
+
+    with open(report_file, encoding="utf-8", errors="replace") as f:
+        for raw_line in f:
+            match = finding_pattern.match(raw_line.rstrip())
+            if not match:
+                continue
+
+            check = match.group("check") or "clang-tidy"
+            if check in high_checks:
+                severity = "Hoch"
+            elif check in medium_checks:
+                severity = "Mittel"
+            else:
+                severity = "Niedrig"
+
+            file_name = match.group("file").replace(os.getcwd() + "/", "")
+            message = match.group("message").replace("|", "\\|").strip()
+            findings.append({
+                "severity": severity,
+                "file": file_name,
+                "line": int(match.group("line")),
+                "column": int(match.group("column")),
+                "check": check,
+                "message": message,
+            })
+
+    print("| Priorität | Datei | Position | Check | Meldung |")
+    print("|:--|:--|--:|:--|:--|")
+    for finding in sorted(
+        findings,
+        key=lambda x: (
+            severity_order[x["severity"]],
+            x["file"],
+            x["line"],
+            x["column"],
+            x["check"],
+        ),
+    ):
+        print(
+            f"| **{finding['severity']}** | `{finding['file']}` | "
+            f"{finding['line']}:{finding['column']} | `{finding['check']}` | "
+            f"{finding['message']} |"
+        )
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--markdown":
+    if len(sys.argv) > 1 and sys.argv[1] == "--clang-tidy-markdown":
+        report_file = sys.argv[2] if len(sys.argv) > 2 else "analysis-reports/clang-tidy-report.txt"
+        create_clang_tidy_markdown(report_file)
+    elif len(sys.argv) > 1 and sys.argv[1] == "--markdown":
         xml_file = sys.argv[2] if len(sys.argv) > 2 else "cppcheck-report.xml"
         create_markdown_table(xml_file)
     else:
