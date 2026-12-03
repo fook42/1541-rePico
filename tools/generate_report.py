@@ -13,8 +13,8 @@ def create_markdown_table(xml_file):
     root = tree.getroot()
     errors = root.findall('errors/error')
     
-    print("| Datei | Zeile | Spalte | Severity | ID | Nachricht |")
-    print("|-------|-------|--------|----------|----|---------  |")
+    print("| File | Line | Column | Severity | ID | Message |")
+    print("|------|------|--------|----------|----|---------|")
     
     for error in sorted(errors, key=lambda x: (x.get('file0', ''), int(x.find('location').get('line', 0) if x.find('location') is not None else 0))):
         severity = error.get('severity', '?')
@@ -139,7 +139,7 @@ def create_clang_tidy_markdown(report_file, minimum_severity=None):
     medium_checks = {
         "clang-analyzer-security.insecureAPI.strcpy",
     }
-    severity_order = {"Hoch": 0, "Mittel": 1, "Niedrig": 2}
+    severity_order = {"High": 0, "Medium": 1, "Low": 2}
     findings = []
 
     with open(report_file, encoding="utf-8", errors="replace") as f:
@@ -150,11 +150,11 @@ def create_clang_tidy_markdown(report_file, minimum_severity=None):
 
             check = match.group("check") or "clang-tidy"
             if check in high_checks:
-                severity = "Hoch"
+                severity = "High"
             elif check in medium_checks:
-                severity = "Mittel"
+                severity = "Medium"
             else:
-                severity = "Niedrig"
+                severity = "Low"
 
             file_name = match.group("file").replace(os.getcwd() + "/", "")
             message = match.group("message").replace("|", "\\|").strip()
@@ -167,7 +167,7 @@ def create_clang_tidy_markdown(report_file, minimum_severity=None):
                 "message": message,
             })
 
-    print("| Priorität | Datei | Position | Check | Meldung |")
+    print("| Priority | File | Position | Check | Message |")
     print("|:--|:--|--:|:--|:--|")
     for finding in sorted(
         findings,
@@ -179,7 +179,7 @@ def create_clang_tidy_markdown(report_file, minimum_severity=None):
             x["check"],
         ),
     ):
-        if minimum_severity == "medium" and finding["severity"] == "Niedrig":
+        if minimum_severity == "medium" and finding["severity"] == "Low":
             continue
         print(
             f"| **{finding['severity']}** | `{finding['file']}` | "
