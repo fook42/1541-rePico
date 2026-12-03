@@ -119,6 +119,7 @@ jobs:
               echo "## Statische Code-Analyse"
               echo ""
               echo "Dieser Kommentar wird bei jedem neuen Workflow-Lauf aktualisiert. Findings blockieren den PR derzeit nicht."
+              echo "Der Kommentar enthält nur Findings mit Priorität Hoch oder Mittel; alle Findings stehen im Job-Summary und als Artefakt zur Verfügung."
               echo ""
               if [ -f analysis-reports/cppcheck-report.xml ] && [ "$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)" -gt 0 ]; then
                 echo "### Cppcheck"
@@ -132,7 +133,7 @@ jobs:
               if [ -f analysis-reports/clang-tidy-report.txt ] && [ "$(grep -c 'warning:' analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)" -gt 0 ]; then
                 echo "### clang-tidy nach Priorität"
                 echo ""
-                python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt
+                python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt --high-medium
               else
                 echo "✅ clang-tidy: keine Findings."
               fi
