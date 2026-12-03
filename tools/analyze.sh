@@ -203,6 +203,8 @@ def keep(entry):
     file_path = os.path.normpath(entry.get("file", ""))
     if not file_path.startswith(firmware_root):
         return False
+    if "/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico/" in file_path:
+        return False
     if "/build/pico-sdk/" in file_path:
         return False
     return file_path.endswith(".c")
@@ -331,6 +333,8 @@ if [ "$RUN_CLANG_TIDY" = true ]; then
     collect_gcc_system_includes "arm-none-eabi-gcc" GCC_SYSTEM_INCLUDES
     if [[ ${#GCC_SYSTEM_INCLUDES[@]} -gt 0 ]]; then
         CLANG_TIDY_EXTRA_ARGS+=("--extra-arg=--target=arm-none-eabi")
+        CLANG_TIDY_EXTRA_ARGS+=("--extra-arg=-Wall")
+        CLANG_TIDY_EXTRA_ARGS+=("--extra-arg=-Warray-bounds")
         for inc in "${GCC_SYSTEM_INCLUDES[@]}"; do
             if [[ -d "$inc" ]]; then
                 CLANG_TIDY_EXTRA_ARGS+=("--extra-arg=-isystem$inc")
