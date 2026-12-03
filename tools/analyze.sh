@@ -181,6 +181,21 @@ if [[ ! -f "$BUILD_DIR/compile_commands.json" ]]; then
 fi
 print_success "Compilation Database generiert: $BUILD_DIR/compile_commands.json"
 
+print_success "Generiere Header aus den enthaltenen PRG-Dateien..."
+cmake --build "$BUILD_DIR" --parallel \
+      --target GenSelector GenMenuC64 GenMenuC64Dtv GenMenuC16 GenMenuP4 GenMenuVIC20 GenIntro GenFe3loader \
+      > /dev/null
+
+for generated_header in \
+    boot_selector.h c64_menu.h c64_menu_dtv.h c16_menu.h p4_menu.h \
+    vic20_menu.h c64_intro.h fe3loader.h; do
+    if [[ ! -f "$PROJECT_ROOT/firmware/include/$generated_header" ]]; then
+        print_error "Generierter Header fehlt: firmware/include/$generated_header"
+        exit 1
+    fi
+done
+print_success "Generierte Header sind verfügbar"
+
 if ! command -v python3 &> /dev/null; then
     print_error "python3 ist nicht installiert"
     exit 1
