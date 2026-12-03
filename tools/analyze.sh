@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Static Code Analysis Script
-# Führt Cppcheck und clang-tidy lokal aus
+# Runs Cppcheck and clang-tidy locally
 
 set -euo pipefail
 
@@ -11,14 +11,14 @@ REPORT_DIR="$PROJECT_ROOT/analysis-reports"
 BUILD_DIR="$PROJECT_ROOT/build-analysis"
 ANALYSIS_COMPILE_COMMANDS="$BUILD_DIR/compile_commands.analysis.json"
 
-# Farben für Terminal-Output
+# Terminal output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-# Hilfsfunktion für Output
+# Output helpers
 print_header() {
     echo -e "${BLUE}=== $1 ===${NC}"
 }
@@ -56,39 +56,39 @@ collect_gcc_system_includes() {
     )
 }
 
-# Nutzung anzeigen
+# Show usage
 usage() {
     cat << EOF
-Static Code Analysis für 1541-rePico
+Static Code Analysis for 1541-rePico
 
-Nutzung: $0 [OPTIONEN]
+Usage: $0 [OPTIONS]
 
-Optionen:
-    --help              Zeige diese Hilfe
-    --cppcheck          Nur Cppcheck ausführen
-    --clang-tidy        Nur clang-tidy ausführen
-    --reports           HTML/XML Reports generieren
-    --all               Beide Tools + Reports
-    --report-dir DIR    Reports in DIR schreiben
-    --verbose           Ausführliche Ausgabe
+Options:
+    --help              Show this help
+    --cppcheck          Run Cppcheck only
+    --clang-tidy        Run clang-tidy only
+    --reports           Generate HTML/XML reports
+    --all               Run both tools and generate reports
+    --report-dir DIR    Write reports to DIR
+    --verbose           Verbose output
 
-Beispiele:
-    $0                  # Beide Tools ausführen
-    $0 --all            # Beide Tools + Reports generieren
-    $0 --cppcheck       # Nur Cppcheck
-    $0 --clang-tidy     # Nur clang-tidy
+Examples:
+    $0                  # Run both tools
+    $0 --all            # Run both tools and generate reports
+    $0 --cppcheck       # Run Cppcheck only
+    $0 --clang-tidy     # Run clang-tidy only
 
 EOF
     exit 0
 }
 
-# Default Werte
+# Default values
 RUN_CPPCHECK=true
 RUN_CLANG_TIDY=true
 GENERATE_REPORTS=false
 VERBOSE=false
 
-# Argumente verarbeiten
+# Process arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
         --help)
@@ -116,7 +116,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --report-dir)
             if [[ $# -lt 2 ]]; then
-                print_error "--report-dir benötigt ein Verzeichnis"
+                print_error "--report-dir requires a directory"
                 exit 1
             fi
             REPORT_DIR="$2"
@@ -127,16 +127,16 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         *)
-            print_error "Unbekannte Option: $1"
+            print_error "Unknown option: $1"
             usage
             ;;
     esac
 done
 
-# In Projektroot wechseln
+# Switch to project root
 cd "$PROJECT_ROOT"
 
-# Reports-Verzeichnis erstellen
+# Create report directory
 mkdir -p "$REPORT_DIR"
 
 if [[ "$REPORT_DIR" != /* ]]; then
@@ -149,24 +149,24 @@ if [[ -n "${PICO_SDK_PATH:-}" ]]; then
 elif [[ -d "$PROJECT_ROOT/build/pico-sdk" ]]; then
     RESOLVED_PICO_SDK_PATH="$PROJECT_ROOT/build/pico-sdk"
 else
-    print_error "PICO_SDK_PATH ist nicht gesetzt und $PROJECT_ROOT/build/pico-sdk existiert nicht"
+    print_error "PICO_SDK_PATH is not set and $PROJECT_ROOT/build/pico-sdk does not exist"
     exit 1
 fi
 
 if [[ ! -f "$RESOLVED_PICO_SDK_PATH/pico_sdk_init.cmake" ]]; then
-    print_error "Ungültiger PICO_SDK_PATH: $RESOLVED_PICO_SDK_PATH (pico_sdk_init.cmake fehlt)"
+    print_error "Invalid PICO_SDK_PATH: $RESOLVED_PICO_SDK_PATH (pico_sdk_init.cmake is missing)"
     exit 1
 fi
 
 export PICO_SDK_PATH="$RESOLVED_PICO_SDK_PATH"
 print_success "PICO_SDK_PATH: $PICO_SDK_PATH"
 
-print_header "Vorbereitung"
+print_header "Preparation"
 if ! command -v cmake &> /dev/null; then
-    print_error "cmake ist nicht installiert"
+    print_error "cmake is not installed"
     exit 1
 fi
-print_success "Generiere Compilation Database mit CMake..."
+print_success "Generating compilation database with CMake..."
 mkdir -p "$BUILD_DIR"
 cmake -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_EXPORT_COMPILE_COMMANDS=TRUE \
@@ -176,12 +176,12 @@ cmake -DCMAKE_BUILD_TYPE=Release \
       -G Ninja > /dev/null
 
 if [[ ! -f "$BUILD_DIR/compile_commands.json" ]]; then
-    print_error "compile_commands.json konnte nicht generiert werden"
+    print_error "Failed to generate compile_commands.json"
     exit 1
 fi
-print_success "Compilation Database generiert: $BUILD_DIR/compile_commands.json"
+print_success "Compilation database generated: $BUILD_DIR/compile_commands.json"
 
-print_success "Generiere Header aus den enthaltenen PRG-Dateien..."
+print_success "Generating headers from the bundled PRG files..."
 cmake --build "$BUILD_DIR" --parallel \
       --target GenSelector GenMenuC64 GenMenuC64Dtv GenMenuC16 GenMenuP4 GenMenuVIC20 GenIntro GenFe3loader \
       > /dev/null
@@ -190,14 +190,14 @@ for generated_header in \
     boot_selector.h c64_menu.h c64_menu_dtv.h c16_menu.h p4_menu.h \
     vic20_menu.h c64_intro.h fe3loader.h; do
     if [[ ! -f "$PROJECT_ROOT/firmware/include/$generated_header" ]]; then
-        print_error "Generierter Header fehlt: firmware/include/$generated_header"
+        print_error "Generated header is missing: firmware/include/$generated_header"
         exit 1
     fi
 done
-print_success "Generierte Header sind verfügbar"
+print_success "Generated headers are available"
 
 if ! command -v python3 &> /dev/null; then
-    print_error "python3 ist nicht installiert"
+    print_error "python3 is not installed"
     exit 1
 fi
 
@@ -290,24 +290,24 @@ print(f"filtered entries: {len(filtered)}; extra include paths: {len(extra_inclu
 PY
 
 if [[ ! -s "$ANALYSIS_COMPILE_COMMANDS" ]]; then
-    print_error "Gefilterte Compilation Database ist leer: $ANALYSIS_COMPILE_COMMANDS"
+    print_error "Filtered compilation database is empty: $ANALYSIS_COMPILE_COMMANDS"
     exit 1
 fi
-print_success "Analyse-Compilation Database: $ANALYSIS_COMPILE_COMMANDS"
+print_success "Analysis compilation database: $ANALYSIS_COMPILE_COMMANDS"
 echo ""
 
-# Cppcheck ausführen
+# Run Cppcheck
 if [ "$RUN_CPPCHECK" = true ]; then
-    print_header "Cppcheck-Analyse"
+    print_header "Cppcheck analysis"
     
     if ! command -v cppcheck &> /dev/null; then
-        print_error "cppcheck ist nicht installiert"
+        print_error "cppcheck is not installed"
         exit 1
     fi
     
     print_success "$(cppcheck --version)"
     
-    # Cppcheck ausführen
+    # Run Cppcheck
     if [ "$VERBOSE" = true ]; then
         cppcheck --enable=all \
                  --check-level=exhaustive \
@@ -322,9 +322,9 @@ if [ "$RUN_CPPCHECK" = true ]; then
         if [ -f "$REPORT_DIR/cppcheck-report.xml" ]; then
             ERROR_COUNT=$(grep -c '<error' "$REPORT_DIR/cppcheck-report.xml" 2>/dev/null || echo 0)
             if [ "$ERROR_COUNT" -gt 0 ]; then
-                print_warning "$ERROR_COUNT Probleme gefunden"
+                print_warning "$ERROR_COUNT findings found"
             else
-                print_success "Keine Probleme gefunden"
+                print_success "No findings"
             fi
         fi
     fi
@@ -332,12 +332,12 @@ if [ "$RUN_CPPCHECK" = true ]; then
     echo ""
 fi
 
-# clang-tidy ausführen
+# Run clang-tidy
 if [ "$RUN_CLANG_TIDY" = true ]; then
-    print_header "clang-tidy-Analyse"
+    print_header "clang-tidy analysis"
     
     if ! command -v clang-tidy &> /dev/null; then
-        print_error "clang-tidy ist nicht installiert"
+        print_error "clang-tidy is not installed"
         exit 1
     fi
     
@@ -355,19 +355,19 @@ if [ "$RUN_CLANG_TIDY" = true ]; then
                 CLANG_TIDY_EXTRA_ARGS+=("--extra-arg=-isystem$inc")
             fi
         done
-        print_success "clang-tidy nutzt ${#GCC_SYSTEM_INCLUDES[@]} GCC-System-Include-Pfade"
+        print_success "clang-tidy uses ${#GCC_SYSTEM_INCLUDES[@]} GCC system include paths"
     else
-        print_warning "Konnte GCC-System-Include-Pfade nicht automatisch ermitteln"
+        print_warning "Could not determine GCC system include paths automatically"
     fi
     
-    # clang-tidy ausführen
+    # Run clang-tidy
     mapfile -t C_FILES < <(find firmware/src firmware/include -name "*.c" -type f | sort)
     FILE_COUNT=${#C_FILES[@]}
     
     if [ "$FILE_COUNT" -eq 0 ]; then
-        print_warning "Keine C-Dateien gefunden"
+        print_warning "No C files found"
     else
-        print_success "$FILE_COUNT C-Dateien gefunden"
+        print_success "Found $FILE_COUNT C files"
         
         if [ "$VERBOSE" = true ]; then
             clang-tidy -p "$BUILD_DIR" "${CLANG_TIDY_EXTRA_ARGS[@]}" "${C_FILES[@]}" 2>&1 || true
@@ -375,18 +375,18 @@ if [ "$RUN_CLANG_TIDY" = true ]; then
             clang-tidy -p "$BUILD_DIR" "${CLANG_TIDY_EXTRA_ARGS[@]}" "${C_FILES[@]}" 2>&1 | tee "$REPORT_DIR/clang-tidy-report.txt" || true
             
             if [ -f "$REPORT_DIR/clang-tidy-report.txt" ]; then
-                # Zähle echte Warnungen (nicht "error generated" oder "file not found")
+                # Count actual findings, excluding generic clang-tidy error lines
                 ISSUE_COUNT=$(awk '/warning:|note:/ {count++} END {print count+0}' "$REPORT_DIR/clang-tidy-report.txt")
                 ERROR_COUNT=$(awk '/error:/ && $0 !~ /file not found/ && $0 !~ /error generated/ {count++} END {print count+0}' "$REPORT_DIR/clang-tidy-report.txt")
                 
                 if [ "$ISSUE_COUNT" -gt 0 ] || [ "$ERROR_COUNT" -gt 0 ]; then
-                    print_warning "$ISSUE_COUNT Warnungen, $ERROR_COUNT Fehler gefunden"
+                    print_warning "Found $ISSUE_COUNT warnings and $ERROR_COUNT errors"
                     echo ""
                     echo "Details:"
                     echo "--------"
                     grep -E "^/.*\.(c|h):" "$REPORT_DIR/clang-tidy-report.txt" | head -20 || true
                 else
-                    print_success "Keine Probleme gefunden"
+                    print_success "No findings"
                 fi
             fi
         fi
@@ -395,24 +395,24 @@ if [ "$RUN_CLANG_TIDY" = true ]; then
     echo ""
 fi
 
-# HTML-Reports generieren
+# Generate HTML reports
 if [ "$GENERATE_REPORTS" = true ]; then
-    print_header "Reports generieren"
+    print_header "Generate reports"
     
     if [ -f "$REPORT_DIR/cppcheck-report.xml" ]; then
-        print_success "Generiere HTML-Report..."
+        print_success "Generating HTML report..."
         python3 "$SCRIPT_DIR/generate_report.py" \
                 "$REPORT_DIR/cppcheck-report.xml" \
                 "$REPORT_DIR/cppcheck-report.html"
-        print_success "Report verfügbar: $REPORT_DIR/cppcheck-report.html"
+        print_success "Report available: $REPORT_DIR/cppcheck-report.html"
     fi
     
     echo ""
 fi
 
 # Zusammenfassung
-print_header "Zusammenfassung"
-print_success "Analyse abgeschlossen"
+print_header "Summary"
+print_success "Analysis complete"
 echo ""
-echo "Reports verfügbar unter: $REPORT_DIR"
-ls -lh "$REPORT_DIR" 2>/dev/null || echo "Keine Reports gefunden"
+echo "Reports available in: $REPORT_DIR"
+ls -lh "$REPORT_DIR" 2>/dev/null || echo "No reports found"

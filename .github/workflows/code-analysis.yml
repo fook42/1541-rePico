@@ -46,9 +46,9 @@ jobs:
             
             # Generate summary
             {
-              echo "## 📊 Statische Code-Analyse"
+              echo "## 📊 Static Code Analysis"
               echo ""
-              echo "### Übersicht"
+              echo "### Overview"
               echo ""
               echo "#### Cppcheck"
               if [ -f analysis-reports/cppcheck-report.xml ]; then
@@ -57,12 +57,12 @@ jobs:
                   ERRORS=$(grep -c 'severity="error"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                   WARNINGS=$(grep -c 'severity="warning"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                   STYLE=$(grep -c 'severity="style"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
-                  echo "❌ Gesamt: $ERROR_COUNT Probleme"
+                  echo "❌ Total: $ERROR_COUNT findings"
                   if [ "$ERRORS" -gt 0 ] 2>/dev/null; then echo "  - Errors: $ERRORS"; fi
                   if [ "$WARNINGS" -gt 0 ] 2>/dev/null; then echo "  - Warnings: $WARNINGS"; fi
                   if [ "$STYLE" -gt 0 ] 2>/dev/null; then echo "  - Style issues: $STYLE"; fi
                 else
-                  echo "✅ Keine Probleme gefunden"
+                  echo "✅ No findings"
                 fi
               fi
               echo ""
@@ -70,33 +70,33 @@ jobs:
               if [ -f analysis-reports/clang-tidy-report.txt ]; then
                 CLANG_ISSUES=$(grep -c "warning:" analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)
                 if [ "$CLANG_ISSUES" -gt 0 ] 2>/dev/null; then
-                  echo "⚠️ $CLANG_ISSUES Warnungen gefunden"
+                  echo "⚠️ $CLANG_ISSUES warnings found"
                 else
-                  echo "✅ Keine Probleme gefunden"
+                  echo "✅ No findings"
                 fi
               fi
               echo ""
               echo "### Reports"
-              echo "📊 **Detaillierte HTML-Tabelle**: analysis-reports/cppcheck-report.html (File, Line, Column, Severity, ID, Message)"
+              echo "📊 **Detailed HTML table**: analysis-reports/cppcheck-report.html (File, Line, Column, Severity, ID, Message)"
               echo " **XML Report**: analysis-reports/cppcheck-report.xml"
               echo ""
-              echo "### Analysierte Verzeichnisse"
+              echo "### Analyzed Directories"
               echo "- firmware/src"
               echo "- firmware/include"
-              echo "- ohne Git-Submodule"
+              echo "- excluding Git submodules"
               echo ""
-              echo "### Tool"
-              echo "- Cppcheck (C/C++ Analyse)"
-              echo "- clang-tidy (LLVM Analyse)"
+              echo "### Tools"
+              echo "- Cppcheck (C/C++ analysis)"
+              echo "- clang-tidy (LLVM analysis)"
               echo ""
               echo "---"
               echo ""
-              echo "## 🔍 Detaillierte Fehlerliste"
+              echo "## 🔍 Detailed Findings"
               if [ -f analysis-reports/cppcheck-report.xml ]; then
                 ERROR_COUNT=$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                 if [ "$ERROR_COUNT" -gt 0 ] 2>/dev/null; then
                   echo ""
-                  echo "### Cppcheck Fehlerdetails"
+                  echo "### Cppcheck Findings"
                   echo ""
                   python3 tools/generate_report.py --markdown analysis-reports/cppcheck-report.xml
                 fi
@@ -105,9 +105,9 @@ jobs:
                 CLANG_ISSUES=$(grep -c "warning:" analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)
                 if [ "$CLANG_ISSUES" -gt 0 ] 2>/dev/null; then
                   echo ""
-                  echo "### clang-tidy Findings nach Priorität"
+                  echo "### clang-tidy Findings by Priority"
                   echo ""
-                  echo "Die Prioritäten sind für dieses Firmware-Projekt zugeordnet: undefiniertes Verhalten und Bounds-Verletzungen sind hoch, ungebundene String-Funktionen mittel, alle anderen Findings niedrig."
+                  echo "Priorities are assigned for this firmware project: undefined behavior and bounds violations are high, unbounded string functions are medium, and all other findings are low."
                   echo ""
                   python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt
                 fi
@@ -116,10 +116,10 @@ jobs:
 
             {
               echo "<!-- repico-static-code-analysis -->"
-              echo "## Statische Code-Analyse"
+              echo "## Static Code Analysis"
               echo ""
-              echo "Dieser Kommentar wird bei jedem neuen Workflow-Lauf aktualisiert. Findings blockieren den PR derzeit nicht."
-              echo "Der Kommentar enthält nur Findings mit Priorität Hoch oder Mittel; alle Findings stehen im Job-Summary und als Artefakt zur Verfügung."
+              echo "This comment is updated after each workflow run. Findings currently do not block the PR."
+              echo "The comment includes only high- and medium-priority findings; all findings are available in the job summary and as an artifact."
               echo ""
               if [ -f analysis-reports/cppcheck-report.xml ] && [ "$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)" -gt 0 ]; then
                 echo "### Cppcheck"
@@ -127,15 +127,15 @@ jobs:
                 python3 tools/generate_report.py --markdown analysis-reports/cppcheck-report.xml
                 echo ""
               else
-                echo "✅ Cppcheck: keine Findings."
+                echo "✅ Cppcheck: no findings."
                 echo ""
               fi
               if [ -f analysis-reports/clang-tidy-report.txt ] && [ "$(grep -c 'warning:' analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)" -gt 0 ]; then
-                echo "### clang-tidy nach Priorität"
+                echo "### clang-tidy by Priority"
                 echo ""
                 python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt --high-medium
               else
-                echo "✅ clang-tidy: keine Findings."
+                echo "✅ clang-tidy: no findings."
               fi
             } > analysis-reports/pr-comment.md
 
@@ -149,7 +149,7 @@ jobs:
             const report = fs.readFileSync('analysis-reports/pr-comment.md', 'utf8');
             const body = report.length <= 65000
               ? report
-              : `${report.slice(0, 64500)}\n\n_Der Bericht wurde gekürzt. Vollständige Reports sind als Workflow-Artefakt verfügbar._`;
+              : `${report.slice(0, 64500)}\n\n_The report was truncated. Complete reports are available as a workflow artifact._`;
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
@@ -179,7 +179,7 @@ jobs:
 
       - name: Explain skipped fork comment
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
-        run: echo "Der PR-Kommentar wurde für einen Fork-PR nicht veröffentlicht, da das GitHub-Token dort aus Sicherheitsgründen keine Schreibrechte besitzt." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "The PR comment was not published for this fork PR because GitHub tokens do not receive write permissions there for security reasons." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload analysis results
         if: always()
