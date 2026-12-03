@@ -1,6 +1,8 @@
 name: Static Code Analysis
 on:
   push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
@@ -13,7 +15,8 @@ jobs:
       contents: read
       packages: write
       attestations: write
-      id-token: write 
+      id-token: write
+      pull-requests: write
       
     steps:
       - name: Checkout code
@@ -80,6 +83,7 @@ jobs:
               echo "### Analysierte Verzeichnisse"
               echo "- firmware/src"
               echo "- firmware/include"
+              echo "- ohne Git-Submodule"
               echo ""
               echo "### Tool"
               echo "- Cppcheck (C/C++ Analyse)"
@@ -109,6 +113,72 @@ jobs:
                 fi
               fi
             } >> $GITHUB_STEP_SUMMARY
+
+            {
+              echo "<!-- repico-static-code-analysis -->"
+              echo "## Statische Code-Analyse"
+              echo ""
+              echo "Dieser Kommentar wird bei jedem neuen Workflow-Lauf aktualisiert. Findings blockieren den PR derzeit nicht."
+              echo ""
+              if [ -f analysis-reports/cppcheck-report.xml ] && [ "$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)" -gt 0 ]; then
+                echo "### Cppcheck"
+                echo ""
+                python3 tools/generate_report.py --markdown analysis-reports/cppcheck-report.xml
+                echo ""
+              else
+                echo "✅ Cppcheck: keine Findings."
+                echo ""
+              fi
+              if [ -f analysis-reports/clang-tidy-report.txt ] && [ "$(grep -c 'warning:' analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)" -gt 0 ]; then
+                echo "### clang-tidy nach Priorität"
+                echo ""
+                python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt
+              else
+                echo "✅ clang-tidy: keine Findings."
+              fi
+            } > analysis-reports/pr-comment.md
+
+      - name: Publish PR analysis comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- repico-static-code-analysis -->';
+            const report = fs.readFileSync('analysis-reports/pr-comment.md', 'utf8');
+            const body = report.length <= 65000
+              ? report
+              : `${report.slice(0, 64500)}\n\n_Der Bericht wurde gekürzt. Vollständige Reports sind als Workflow-Artefakt verfügbar._`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const previous = comments.find(comment =>
+              comment.user?.type === 'Bot' && comment.body?.includes(marker)
+            );
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: previous.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Explain skipped fork comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: echo "Der PR-Kommentar wurde für einen Fork-PR nicht veröffentlicht, da das GitHub-Token dort aus Sicherheitsgründen keine Schreibrechte besitzt." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload analysis results
         if: always()
