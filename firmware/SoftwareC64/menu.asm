@@ -549,7 +549,7 @@ no_f5:
         cmp #$0d    ;return
         beq do_space
         !ifdef C64 {
-        cmp #$5C
+        cmp #$5c
         bne +
         jmp switch_devices
 +
@@ -1241,6 +1241,21 @@ kill_device:
         lda $90
         bmi no_device_to_kill
 
+        LDA #mw_fallback_end-mw_fallback
+        LDX #<mw_fallback
+        LDY #>mw_fallback
+        jsr execute_code_cont
+
+        LDA #atnlo_end-atnlo
+        LDX #<atnlo
+        LDY #>atnlo
+        jsr execute_code_cont
+
+        LDA #atnhi_end-atnhi
+        LDX #<atnhi
+        LDY #>atnhi
+        jsr execute_code_cont
+
         LDA #mw_killcode_end-mw_killcode_comm
         LDX #<mw_killcode_comm
         LDY #>mw_killcode_comm
@@ -1281,21 +1296,68 @@ mw_killcode_comm:
 killcode_start:
         !pseudopc DRIVECODE_START {
         sei
-        lda     #$20        ;1571 fast mode
-        sta     $1801
-        lda     #$00
-        ldx     #$10
-        ;copy bit 7 to bit 4
-L1191:  bit     $1800
-        bpl     L1191
-        stx     $1800
-L1199:  bit     $1800
-        bmi     L1199
-        sta     $1800
-        bpl     L1191
+	ldx #$10
+	ldy #$ff
+	sty $1803
+	iny
+	lda #$7f
+	sta $1802
+	lda #>drive_fallback_code
+	sta $1801
+	sty $1800
+	cmp $1801
+	beq +
+	jmp drive_fallback_code
++       jmp ($1800)
         }
 killcode_len = * - killcode_start
 mw_killcode_end:
+
+drive_fallback_code = $0340
+
+mw_fallback:
+		!text "M-W"
+		!word drive_fallback_code
+		!byte mw_fallback_end - mw_fallback_start
+mw_fallback_start:
+!pseudopc drive_fallback_code {
+		sty $1803
+fb1:
+		bit $1800
+		bpl fb1
+		stx $1800
+fb2:
+		bit $1800
+		bmi fb2
+		sty $1800
+		bpl fb1
+}
+mw_fallback_end:
+
+
+atnlo:		!text "M-W"
+		!word $0300
+		!byte atnlo_end - atnlo_start
+atnlo_start:
+!pseudopc $0300 {
+		jmp ($1800)
+		* = $0300 + $10
+		sty $1800
+		jmp ($1800)
+}
+atnlo_end:
+
+atnhi:		!text "M-W"
+		!word $0380
+		!byte atnhi_end - atnhi_start
+atnhi_start:
+!pseudopc $0380 {
+		stx $1800
+		jmp ($1800)		;get $84 free, set $1801 to $7a and check if really $84?
+		* = $0380 + $10
+		jmp ($1800)
+}
+atnhi_end:
 
 }
 
@@ -1310,7 +1372,9 @@ clear_search_buffer:
 enter_search:
         cmp #$03
         !ifdef C64 {
-        beq no_device_to_kill
+        bne +
+        rts
++
         } else {
         beq store_code
         }
