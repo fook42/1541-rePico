@@ -1,5 +1,10 @@
 name: Static Code Analysis
-on: [push]
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   code-analysis:
@@ -10,7 +15,8 @@ jobs:
       contents: read
       packages: write
       attestations: write
-      id-token: write 
+      id-token: write
+      pull-requests: write
       
     steps:
       - name: Checkout code
@@ -36,92 +42,144 @@ jobs:
             
             # Install analysis tools
             sudo apt-get update && sudo apt-get install -y cppcheck clang-tidy
-            
-            # Run Cppcheck
-            cppcheck --version
-            cppcheck --enable=all --suppress=missingIncludeSystem \
-                     --output-file=cppcheck-report.xml \
-                     --check-level=exhaustive \
-                     --xml --xml-version=2 \
-                     -I firmware/include \
-                     firmware/src firmware/include || true
-            
-            # Generate detailed HTML report from XML
-            python3 tools/generate_report.py cppcheck-report.xml cppcheck-report.html
-            
-            # Run clang-tidy on C files
-            echo "Running clang-tidy analysis..."
-            mkdir -p build-analysis
-            cd build-analysis
-            cmake -DCMAKE_BUILD_TYPE=Release \
-                  -DCMAKE_EXPORT_COMPILE_COMMANDS=TRUE \
-                  -S ../firmware -B . -G Ninja > /dev/null 2>&1 || true
-            cd ..
-            
-            find firmware/src firmware/include -name "*.c" -type f > /tmp/c_files.txt
-            if [ -f build-analysis/compile_commands.json ]; then
-              clang-tidy -p build-analysis $(cat /tmp/c_files.txt) 2>&1 | tee clang-tidy-report.txt || true
-            else
-              clang-tidy $(cat /tmp/c_files.txt) 2>&1 | tee clang-tidy-report.txt || true
-            fi
+            bash tools/analyze.sh --all --report-dir analysis-reports
             
             # Generate summary
             {
-              echo "## 📊 Statische Code-Analyse"
+              echo "## 📊 Static Code Analysis"
               echo ""
-              echo "### Übersicht"
+              echo "### Overview"
               echo ""
               echo "#### Cppcheck"
-              if [ -f cppcheck-report.xml ]; then
-                ERROR_COUNT=$(grep -c '<error' cppcheck-report.xml 2>/dev/null || echo 0)
+              if [ -f analysis-reports/cppcheck-report.xml ]; then
+                ERROR_COUNT=$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                 if [ "$ERROR_COUNT" -gt 0 ] 2>/dev/null; then
-                  ERRORS=$(grep -c 'severity="error"' cppcheck-report.xml 2>/dev/null || echo 0)
-                  WARNINGS=$(grep -c 'severity="warning"' cppcheck-report.xml 2>/dev/null || echo 0)
-                  STYLE=$(grep -c 'severity="style"' cppcheck-report.xml 2>/dev/null || echo 0)
-                  echo "❌ Gesamt: $ERROR_COUNT Probleme"
+                  ERRORS=$(grep -c 'severity="error"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
+                  WARNINGS=$(grep -c 'severity="warning"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
+                  STYLE=$(grep -c 'severity="style"' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
+                  echo "❌ Total: $ERROR_COUNT findings"
                   if [ "$ERRORS" -gt 0 ] 2>/dev/null; then echo "  - Errors: $ERRORS"; fi
                   if [ "$WARNINGS" -gt 0 ] 2>/dev/null; then echo "  - Warnings: $WARNINGS"; fi
                   if [ "$STYLE" -gt 0 ] 2>/dev/null; then echo "  - Style issues: $STYLE"; fi
                 else
-                  echo "✅ Keine Probleme gefunden"
+                  echo "✅ No findings"
                 fi
               fi
               echo ""
               echo "#### clang-tidy"
-              if [ -f clang-tidy-report.txt ]; then
-                CLANG_ISSUES=$(grep -c "warning:" clang-tidy-report.txt 2>/dev/null || echo 0)
+              if [ -f analysis-reports/clang-tidy-report.txt ]; then
+                CLANG_ISSUES=$(grep -c "warning:" analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)
                 if [ "$CLANG_ISSUES" -gt 0 ] 2>/dev/null; then
-                  echo "⚠️ $CLANG_ISSUES Warnungen gefunden"
+                  echo "⚠️ $CLANG_ISSUES warnings found"
                 else
-                  echo "✅ Keine Probleme gefunden"
+                  echo "✅ No findings"
                 fi
               fi
               echo ""
               echo "### Reports"
-              echo "📊 **Detaillierte HTML-Tabelle**: cppcheck-report.html (File, Line, Column, Severity, ID, Message)"
-              echo " **XML Report**: cppcheck-report.xml"
+              echo "📊 **Detailed HTML table**: analysis-reports/cppcheck-report.html (File, Line, Column, Severity, ID, Message)"
+              echo " **XML Report**: analysis-reports/cppcheck-report.xml"
               echo ""
-              echo "### Analysierte Verzeichnisse"
+              echo "### Analyzed Directories"
               echo "- firmware/src"
               echo "- firmware/include"
+              echo "- excluding Git submodules"
               echo ""
-              echo "### Tool"
-              echo "- Cppcheck (C/C++ Analyse)"
-              echo "- clang-tidy (LLVM Analyse)"
+              echo "### Tools"
+              echo "- Cppcheck (C/C++ analysis)"
+              echo "- clang-tidy (LLVM analysis)"
               echo ""
               echo "---"
               echo ""
-              echo "## 🔍 Detaillierte Fehlerliste"
-              if [ -f cppcheck-report.xml ]; then
-                ERROR_COUNT=$(grep -c '<error' cppcheck-report.xml 2>/dev/null || echo 0)
+              echo "## 🔍 Detailed Findings"
+              if [ -f analysis-reports/cppcheck-report.xml ]; then
+                ERROR_COUNT=$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)
                 if [ "$ERROR_COUNT" -gt 0 ] 2>/dev/null; then
                   echo ""
-                  echo "### Cppcheck Fehlerdetails"
+                  echo "### Cppcheck Findings"
                   echo ""
-                  python3 tools/generate_report.py --markdown cppcheck-report.xml
+                  python3 tools/generate_report.py --markdown analysis-reports/cppcheck-report.xml
+                fi
+              fi
+              if [ -f analysis-reports/clang-tidy-report.txt ]; then
+                CLANG_ISSUES=$(grep -c "warning:" analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)
+                if [ "$CLANG_ISSUES" -gt 0 ] 2>/dev/null; then
+                  echo ""
+                  echo "### clang-tidy Findings by Priority"
+                  echo ""
+                  echo "Priorities are assigned for this firmware project: undefined behavior and bounds violations are high, unbounded string functions are medium, and all other findings are low."
+                  echo ""
+                  python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt
                 fi
               fi
             } >> $GITHUB_STEP_SUMMARY
+
+            {
+              echo "<!-- repico-static-code-analysis -->"
+              echo "## Static Code Analysis"
+              echo ""
+              echo "This comment is updated after each workflow run. Findings currently do not block the PR."
+              echo "The comment includes only high- and medium-priority findings; all findings are available in the job summary and as an artifact."
+              echo ""
+              if [ -f analysis-reports/cppcheck-report.xml ] && [ "$(grep -c '<error' analysis-reports/cppcheck-report.xml 2>/dev/null || echo 0)" -gt 0 ]; then
+                echo "### Cppcheck"
+                echo ""
+                python3 tools/generate_report.py --markdown analysis-reports/cppcheck-report.xml
+                echo ""
+              else
+                echo "✅ Cppcheck: no findings."
+                echo ""
+              fi
+              if [ -f analysis-reports/clang-tidy-report.txt ] && [ "$(grep -c 'warning:' analysis-reports/clang-tidy-report.txt 2>/dev/null || echo 0)" -gt 0 ]; then
+                echo "### clang-tidy by Priority"
+                echo ""
+                python3 tools/generate_report.py --clang-tidy-markdown analysis-reports/clang-tidy-report.txt --high-medium
+              else
+                echo "✅ clang-tidy: no findings."
+              fi
+            } > analysis-reports/pr-comment.md
+
+      - name: Publish PR analysis comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- repico-static-code-analysis -->';
+            const report = fs.readFileSync('analysis-reports/pr-comment.md', 'utf8');
+            const body = report.length <= 65000
+              ? report
+              : `${report.slice(0, 64500)}\n\n_The report was truncated. Complete reports are available as a workflow artifact._`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const previous = comments.find(comment =>
+              comment.user?.type === 'Bot' && comment.body?.includes(marker)
+            );
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: previous.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Explain skipped fork comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: echo "The PR comment was not published for this fork PR because GitHub tokens do not receive write permissions there for security reasons." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload analysis results
         if: always()
@@ -129,7 +187,7 @@ jobs:
         with:
           name: code-analysis-reports
           path: |
-            cppcheck-report.xml
-            cppcheck-report.html
-            clang-tidy-report.txt
+            analysis-reports/cppcheck-report.xml
+            analysis-reports/cppcheck-report.html
+            analysis-reports/clang-tidy-report.txt
           retention-days: 30
