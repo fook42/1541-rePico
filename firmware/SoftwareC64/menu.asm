@@ -304,7 +304,7 @@ joy_c16_value = *+1
             beq +
 
 joy_scroll_speed = *+1
-            ldy #10
+            ldy #11
 --
             !ifdef VIC20 {
             ldx #$00
@@ -322,7 +322,7 @@ joy_scroll_speed = *+1
             dey
             bne --
             
-            ldx #1
+            ldx #3
             stx joy_scroll_speed
             
             lsr
@@ -763,9 +763,8 @@ current_cursor_position_other_irq = *+1
         !ifdef C16 {
         lda #$02
         sta VIC_IRQ_STATUS
-c16irqcont:
-        cli
-        
+        lda joy_c16_value
+        pha       
         lda #$ff
         sta KB_LATCH
 
@@ -784,8 +783,13 @@ c16irqcont:
         lda #$00
         sta KB_LATCH
 
+        pla                 ;old joy
+        and joy_c16_value
+        cmp #$ff
+        bne +
         jsr $DB11       ;check keyboard
-        
++        
+c16irqcont:
         pla
         tay
         pla
