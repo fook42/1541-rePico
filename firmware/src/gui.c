@@ -368,7 +368,9 @@ void check_menu_events(const uint16_t menu_event)
                     break;
 
                 case M_SDCARD_INFO:
-                    if (FR_OK == mount_sdcard(current_path))
+                {
+                    fr = mount_sdcard(current_path);
+                    if (FR_OK == fr)
                     {
                         show_sdcard_info_message();
                         while(irq_key_value != KEY2_DOWN) {};
@@ -382,7 +384,7 @@ void check_menu_events(const uint16_t menu_event)
                     }
                     umount_sdcard();
                     menu_refresh();
-                    break;
+                } break;
 
                 default:
                     break;
@@ -437,7 +439,7 @@ void show_start_message(void)
 
 void infomode_update(void)
 {
-    uint8_t byte_str[3];
+    char byte_str[3];
 
     display_clear();
 
@@ -445,7 +447,7 @@ void infomode_update(void)
     display_string(disp_tracktxt_s);
 
     display_setcursor(disp_trackno_p);
-    (void)dez2out((akt_half_track>>1)+1, 2, byte_str);
+    (void)dez2out((akt_half_track>>1)+1, 2, &byte_str[0]);
     display_data(byte_str[0]);
     display_data(byte_str[1]);
 

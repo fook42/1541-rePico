@@ -61,7 +61,7 @@ void generate_bam(const char* const image_name, const uint8_t* const image_id_bu
     P[DIR_ID_OFFSET+4] = image_id_buffer[4];
 }
 
-void generate_directory_entry(const uint8_t* filename, const uint8_t filetype, const uint8_t des_track, const uint8_t des_sector, const uint16_t size)
+void generate_directory_entry(const char* filename, const uint8_t filetype, const uint8_t des_track, const uint8_t des_sector, const uint16_t size)
 {
     // assumption: d64_sector_puffer holds entire DIRECTORY_TRACK 18!!
     uint8_t*    P;
@@ -105,7 +105,7 @@ void generate_directory_entry(const uint8_t* filename, const uint8_t filetype, c
     for(uint8_t k=DIR_ENTRYFIELD_FILENAME; k<(DIR_ENTRYFIELD_FILENAME+16); k++)
     {
         if (0 != filename[j])
-            P[k] = toupper(filename[j++]);
+            P[k] = (uint8_t) toupper(filename[j++]);
         else
             P[k] = 0xA0;
     }
@@ -118,7 +118,7 @@ size_t generate_menu_file(DIR* dir_obj, const uint8_t* dir_path, const uint8_t d
     FILINFO     fb_dir_menu_entry;
 
     uint8_t*    P;
-    uint8_t*    P_limit = g64_tracks[NUM_TRACKS_STD];
+    uint8_t*    P_limit = g64_tracks[NUM_TRACKS_STD]-1;
     uint8_t*    file_sector_P  = g64_tracks[dest_track];
     const uint8_t*    charP = dir_path;
     const char last_text[] = {">> OUT OF MEMORY <<"};
@@ -135,7 +135,7 @@ size_t generate_menu_file(DIR* dir_obj, const uint8_t* dir_path, const uint8_t d
     *P++ = 0x08;
 
     //store current path to menu-file
-    size_t dirname_len = strlen(dir_path);
+    size_t dirname_len = strlen((char*) dir_path);
     if (2 > dirname_len)
     {
         charP = (uint8_t*) version_str;
@@ -301,7 +301,7 @@ void create_menu_image(const char* menu_path, DIR* dir_obj, uint8_t* id1_p, uint
     last_track = fill_tracks_with_file(intro_track,     (uint8_t*) &intro_prg[0],        intro_prg_len,        FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
     uint8_t fe3loader_track = last_track+1;
-    last_track = fill_tracks_with_file(fe3loader_track, (uint8_t*) &fe3loader_prg[0],    fe3loader_prg_len,    FILL_DOWN, num_max_tracks, my_id1, my_id2);
+    (void)       fill_tracks_with_file(fe3loader_track, (uint8_t*) &fe3loader_prg[0],    fe3loader_prg_len,    FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
     memset(d64_sector_puffer, 0, sizeof(d64_sector_puffer));
     generate_bam("- 1541 REPICO -", id_buffer);
@@ -330,7 +330,7 @@ size_t generate_textmenu_file(FIL* file_obj, FILINFO* file_info, const uint8_t* 
     FILINFO     fb_dir_menu_entry;
 
     uint8_t*    P;
-    uint8_t*    P_limit = g64_tracks[NUM_TRACKS_STD];
+    uint8_t*    P_limit = g64_tracks[NUM_TRACKS_STD]-1;
     uint8_t*    file_sector_P  = g64_tracks[dest_track];
     const uint8_t*    charP = dir_path;
     const char last_text[] = {">> OUT OF MEMORY <<"};

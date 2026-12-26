@@ -105,7 +105,7 @@ int64_t writeback_callback(alarm_id_t id, void *user_data)
     fr = f_open(&fd, image_filename, FA_CREATE_ALWAYS|FA_WRITE);
     if (FR_OK == fr)
     {
-        int8_t file_op_status;
+        int8_t file_op_status = 0;
         if (D64_IMAGE == akt_image_type)
         {
             file_op_status = write_disk(&fd, D64_IMAGE, NUM_TRACKS_MAX);
@@ -449,7 +449,7 @@ bool repeating_timer_callback(__unused struct repeating_timer *t)
     // ISR wird alle 26,28,30 oder 32µs aufgerufen
     // Je nach dem welche Spur gerade aktiv ist
 
-    uint8_t akt_gcr_byte;
+    uint8_t akt_gcr_byte = 0x00;
 
     if(get_so_status())
     {
