@@ -118,7 +118,7 @@ size_t generate_menu_file(DIR* dir_obj, const uint8_t* dir_path, const uint8_t d
     FILINFO     fb_dir_menu_entry;
 
     uint8_t*    P;
-    uint8_t*    P_limit = g64_tracks[NUM_TRACKS_STD]-1;
+    uint8_t*    P_limit = &g64_tracks[NUM_TRACKS_STD-1][G64_TRACKSIZE-1];
     uint8_t*    file_sector_P  = g64_tracks[dest_track];
     const uint8_t*    charP = dir_path;
     const char last_text[] = {">> OUT OF MEMORY <<"};
@@ -228,109 +228,12 @@ size_t generate_menu_file(DIR* dir_obj, const uint8_t* dir_path, const uint8_t d
     return (size_t)(P-file_sector_P);
 }
 
-void create_menu_image(const char* menu_path, DIR* dir_obj, uint8_t* id1_p, uint8_t* id2_p, uint8_t* num_tracks_p, char* image_name_p, const uint8_t datafile_limit)
-{
-    /* create this disklayout
-
-        T01  ====== upper limit
-        ..   | {size limited to "datafile_limit"}
-        T17  ^\_start DATAFILE (MENU_DATA_FILE) - start: MENU_DATA_TRACK    fixed
-
-        T18  DIRECTORY TRACK
-
-        T19  v/ start SELECTOR                  - start: SELECTOR_TRACK     fixed
-        ..   ====
-        Txx  v/ start MENU_C64                  - start: C64 MenuPRG        variable
-        ..   ====
-        Txx  v/ start MENU_P4                   - start: P4 MenuPRG         variable
-        ..   ====
-        Txx  v/ start MENU_C64_DTV              - start: C64 DTV MenuPRG    variable
-        ..   ====
-        Txx  v/ start MENU_VIC20                - start: VIC20 MenuPRG      variable
-        ..   ====
-        Txx  v/ start MENU_C16                  - start: C16 MenuPRG        variable
-        ..   ====
-
-        Txx  v/ start INTRO                     - start: intro_track        variable
-        ..   |
-
-        Txx  v/ start FE3loader                 - start: fe3loader_track    variable
-        ..   |
-
-        T35  ====== lower limit
-    */
-
-    const uint8_t id_buffer[]={" F00K"};            // disk-id
-    const uint8_t num_max_tracks = NUM_TRACKS_STD;  // 35 Tracks should be enough
-    const uint8_t my_id1 = id_buffer[0];
-    const uint8_t my_id2 = id_buffer[1];
-
-    generate_empty_image(my_id1,my_id2,num_max_tracks);
-
-    // generates menu-datafile..
-    size_t menu_file_len = generate_menu_file(dir_obj, menu_path, SCRATCH_TRACK, datafile_limit);
-
-    (void) fill_tracks_with_file(MENU_DATA_TRACK, g64_tracks[SCRATCH_TRACK], menu_file_len, FILL_UP, num_max_tracks, my_id1, my_id2);
-
-    // need to clean out temporary data from "generate_menu_file" in track-buffer memory
-    memset(d64_sector_puffer, 0, sizeof(d64_sector_puffer));
-    for(uint8_t track_nr=SCRATCH_TRACK; track_nr<num_max_tracks; ++track_nr)
-    {
-        convert_d64track2gcr(track_nr, my_id1, my_id2);
-    }
-
-    int8_t last_track;
-    last_track = fill_tracks_with_file(SELECTOR_TRACK,  (uint8_t*) &selector_prg[0],     selector_prg_len,     FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t menu_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_track,  (uint8_t*) &menu_c64_prg[0],         menu_c64_prg_len,     FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t menu_p4_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_p4_track,   (uint8_t*) &menu_p4_prg[0],      menu_p4_prg_len,      FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t menu_dtv_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_dtv_track,  (uint8_t*) &menu_c64_dtv_prg[0], menu_c64_dtv_prg_len,FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t menu_vic20_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_vic20_track,(uint8_t*) &menu_vic20_prg[0],   menu_vic20_prg_len,   FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t menu_c16_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_c16_track,  (uint8_t*) &menu_c16_prg[0],     menu_c16_prg_len,     FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t intro_track = last_track+1;
-    last_track = fill_tracks_with_file(intro_track,     (uint8_t*) &intro_prg[0],        intro_prg_len,        FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    uint8_t fe3loader_track = last_track+1;
-    (void)       fill_tracks_with_file(fe3loader_track, (uint8_t*) &fe3loader_prg[0],    fe3loader_prg_len,    FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
-    memset(d64_sector_puffer, 0, sizeof(d64_sector_puffer));
-    generate_bam("- 1541 REPICO -", id_buffer);
-    // create a file-entry in the directory...
-    generate_directory_entry("SELECTOR", CBMDOS_TYPE_PRG, SELECTOR_TRACK  ,0,((uint16_t) (selector_prg_len/254))+1);
-    generate_directory_entry("C64",      CBMDOS_TYPE_PRG, menu_track      ,0,((uint16_t) (menu_c64_prg_len/254))+1);
-    generate_directory_entry("+4",       CBMDOS_TYPE_PRG, menu_p4_track   ,0,((uint16_t) (menu_p4_prg_len/254))+1);
-    generate_directory_entry("DTV",      CBMDOS_TYPE_PRG, menu_dtv_track  ,0,((uint16_t) (menu_c64_dtv_prg_len/254))+1);
-    generate_directory_entry("VIC",      CBMDOS_TYPE_PRG, menu_vic20_track,0,((uint16_t) (menu_vic20_prg_len/254))+1);
-    generate_directory_entry("C16",      CBMDOS_TYPE_PRG, menu_c16_track  ,0,((uint16_t) (menu_c16_prg_len/254))+1);
-    generate_directory_entry("DATAFILE", CBMDOS_TYPE_PRG, MENU_DATA_TRACK ,0,((uint16_t) (menu_file_len/254))+1);
-    generate_directory_entry("LOADER",   CBMDOS_TYPE_PRG, fe3loader_track ,0,((uint16_t) (fe3loader_prg_len/254))+1);
-    generate_directory_entry("INTRO",    CBMDOS_TYPE_PRG, intro_track     ,0,((uint16_t) (intro_prg_len/254))+1);
-    convert_d64track2gcr(DIRECTORY_TRACK, my_id1, my_id2);
-
-    strcpy(image_name_p, "\x06\xff ONSCREEN MENU ");
-    *id1_p = my_id1;
-    *id2_p = my_id2;
-    *num_tracks_p = num_max_tracks;
-}
-
 size_t generate_textmenu_file(FIL* file_obj, FILINFO* file_info, const uint8_t* dir_path, const uint8_t dest_track, const uint8_t max_blocks)
 {
 #define TXT_LINESIZE_MAX    (40)
 
-    FILINFO     fb_dir_menu_entry;
-
     uint8_t*    P;
-    uint8_t*    P_limit = g64_tracks[NUM_TRACKS_STD]-1;
+    uint8_t*    P_limit = &g64_tracks[NUM_TRACKS_STD-1][G64_TRACKSIZE-1];
     uint8_t*    file_sector_P  = g64_tracks[dest_track];
     const uint8_t*    charP = dir_path;
     const char last_text[] = {">> OUT OF MEMORY <<"};
@@ -403,7 +306,7 @@ size_t generate_textmenu_file(FIL* file_obj, FILINFO* file_info, const uint8_t* 
                 // we are done.. file read completely
                 break;
             }
-            fr = f_lseek(file_obj, file_offset);
+            (void) f_lseek(file_obj, file_offset);
         } else {
             return 0;
         }
@@ -419,47 +322,28 @@ size_t generate_textmenu_file(FIL* file_obj, FILINFO* file_info, const uint8_t* 
     return (size_t)(P-file_sector_P);
 }
 
-void create_textmenu_image(const char* menu_path, FIL* file_obj, FILINFO* file_info, uint8_t* id1_p, uint8_t* id2_p, uint8_t* num_tracks_p, char* image_name_p, const uint8_t datafile_limit)
+void create_menu_image(const char* menu_path, menu_content_t* menu_obj, uint8_t* id1_p, uint8_t* id2_p, uint8_t* num_tracks_p, char* image_name_p, const uint8_t datafile_limit)
 {
-    /* create this disklayout
-
-        T01  ====== upper limit
-        ..   | {size limited to "datafile_limit"}
-        T17  ^\_start DATAFILE (MENU_DATA_FILE) - start: MENU_DATA_TRACK    fixed
-
-        T18  DIRECTORY TRACK
-
-        T19  v/ start SELECTOR                  - start: SELECTOR_TRACK     fixed
-        ..   ====
-        Txx  v/ start MENU_C64                  - start: C64 MenuPRG    variable
-        ..   ====
-        Txx  v/ start MENU_P4                   - start: P4 MenuPRG         variable
-        ..   ====
-        Txx  v/ start MENU_C64_DTV              - start: C64 DTV MenuPRG    variable
-        ..   ====
-        Txx  v/ start MENU_VIC20                - start: VIC20 MenuPRG      variable
-        ..   ====
-        Txx  v/ start MENU_C16                  - start: C16 MenuPRG        variable
-        ..   ====
-
-        Txx  v/ start INTRO                     - start: intro_track        variable
-        ..   |
-
-        Txx  v/ start FE3loader                 - start: fe3loader_track    variable
-        ..   |
-
-        T35  ====== lower limit
-    */
-
     const uint8_t id_buffer[]={" F00K"};            // disk-id
-    const uint8_t num_max_tracks = NUM_TRACKS_STD;  // 35 Tracks should be enough
+    const uint8_t num_max_tracks = NUM_TRACKS_STD;
     const uint8_t my_id1 = id_buffer[0];
     const uint8_t my_id2 = id_buffer[1];
+    size_t menu_file_len = 0;
 
     generate_empty_image(my_id1,my_id2,num_max_tracks);
 
     // generates menu-datafile..
-    size_t menu_file_len = generate_textmenu_file(file_obj, file_info, menu_path, SCRATCH_TRACK, datafile_limit);
+    switch (menu_obj->content_type)
+    {
+        case MENU_CONTENT_DIR:
+            menu_file_len = generate_menu_file(menu_obj->dir_obj, menu_path, SCRATCH_TRACK, datafile_limit);
+            break;
+        case MENU_CONTENT_FILE:
+            menu_file_len = generate_textmenu_file(menu_obj->file_obj, menu_obj->file_info, menu_path, SCRATCH_TRACK, datafile_limit);
+            break;
+        default:
+            return;
+    }
 
     (void) fill_tracks_with_file(MENU_DATA_TRACK, g64_tracks[SCRATCH_TRACK], menu_file_len, FILL_UP, num_max_tracks, my_id1, my_id2);
 
@@ -470,17 +354,40 @@ void create_textmenu_image(const char* menu_path, FIL* file_obj, FILINFO* file_i
         convert_d64track2gcr(track_nr, my_id1, my_id2);
     }
 
+    /* create this disklayout
+
+        T01  ====== upper limit
+        ..   | {size limited to "datafile_limit"}
+        T17  ^\_start DATAFILE (MENU_DATA_FILE) - start: MENU_DATA_TRACK    fixed
+
+        T18  DIRECTORY TRACK
+
+        T19  v/ start SELECTOR                  - start: SELECTOR_TRACK     fixed
+        ..   ====
+        Txx  v/ start MENU_C64                  - start: C64 MenuPRG        variable
+        Txx  v/ start MENU_P4                   - start: P4 MenuPRG         variable
+        Txx  v/ start MENU_C64_DTV              - start: C64 DTV MenuPRG    variable
+        Txx  v/ start MENU_VIC20                - start: VIC20 MenuPRG      variable
+        Txx  v/ start MENU_C16                  - start: C16 MenuPRG        variable
+        Txx  v/ start FE3loader                 - start: fe3loader_track    variable
+
+        Txx  v/ start INTRO                     - start: intro_track        variable
+        ..   |
+
+        T35  ====== lower limit
+    */
+
     int8_t last_track;
     last_track = fill_tracks_with_file(SELECTOR_TRACK,  (uint8_t*) &selector_prg[0],     selector_prg_len,     FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
     uint8_t menu_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_track,      (uint8_t*) &menu_c64_prg[0],     menu_c64_prg_len, FILL_DOWN, num_max_tracks, my_id1, my_id2);
+    last_track = fill_tracks_with_file(menu_track,      (uint8_t*) &menu_c64_prg[0],     menu_c64_prg_len,     FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
     uint8_t menu_p4_track = last_track+1;
     last_track = fill_tracks_with_file(menu_p4_track,   (uint8_t*) &menu_p4_prg[0],      menu_p4_prg_len,      FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
     uint8_t menu_dtv_track = last_track+1;
-    last_track = fill_tracks_with_file(menu_dtv_track,  (uint8_t*) &menu_c64_dtv_prg[0],menu_c64_dtv_prg_len,FILL_DOWN, num_max_tracks, my_id1, my_id2);
+    last_track = fill_tracks_with_file(menu_dtv_track,  (uint8_t*) &menu_c64_dtv_prg[0], menu_c64_dtv_prg_len, FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
     uint8_t menu_vic20_track = last_track+1;
     last_track = fill_tracks_with_file(menu_vic20_track,(uint8_t*) &menu_vic20_prg[0],   menu_vic20_prg_len,   FILL_DOWN, num_max_tracks, my_id1, my_id2);
@@ -488,11 +395,12 @@ void create_textmenu_image(const char* menu_path, FIL* file_obj, FILINFO* file_i
     uint8_t menu_c16_track = last_track+1;
     last_track = fill_tracks_with_file(menu_c16_track,  (uint8_t*) &menu_c16_prg[0],     menu_c16_prg_len,     FILL_DOWN, num_max_tracks, my_id1, my_id2);
 
-    uint8_t intro_track = last_track+1;
-    last_track = fill_tracks_with_file(intro_track,     (uint8_t*) &intro_prg[0],        intro_prg_len,        FILL_DOWN, num_max_tracks, my_id1, my_id2);
-
     uint8_t fe3loader_track = last_track+1;
     last_track = fill_tracks_with_file(fe3loader_track, (uint8_t*) &fe3loader_prg[0],    fe3loader_prg_len,    FILL_DOWN, num_max_tracks, my_id1, my_id2);
+
+    uint8_t intro_track = last_track+1;
+    (void)       fill_tracks_with_file(intro_track,     (uint8_t*) &intro_prg[0],        intro_prg_len,        FILL_DOWN, num_max_tracks, my_id1, my_id2);
+
 
     memset(d64_sector_puffer, 0, sizeof(d64_sector_puffer));
     generate_bam("- 1541 REPICO -", id_buffer);

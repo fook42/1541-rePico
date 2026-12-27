@@ -96,7 +96,9 @@ void handle_menu_image(void)
                     {
                         // first entry selected, which is ".." in this case
                         // create a fake dir-entry and open it afterwards
-                        strcpy(hmi_dir_entry.fname, "..");
+                        hmi_dir_entry.fname[0] = '.';
+                        hmi_dir_entry.fname[1] = '.';
+                        hmi_dir_entry.fname[2] = 0;
                         hmi_dir_entry.fattrib = AM_DIR;
                         fr = FR_OK;
                     } else {
@@ -135,6 +137,7 @@ void handle_menu_image(void)
 void insert_menu_image(char* menu_path, const uint8_t max_blocks)
 {
     uint8_t num_max_tracks;
+    menu_content_t menu_obj;
     FRESULT fr = mount_sdcard(menu_path);
     if (FR_OK == fr)
     {
@@ -149,8 +152,10 @@ void insert_menu_image(char* menu_path, const uint8_t max_blocks)
         {
             stop_bytetimer();
             send_byte_ready = false;            // disable VIA transfer
-
-            create_menu_image(menu_path, &dir_object, &id1, &id2, &num_max_tracks, image_filename, max_blocks);
+            
+            menu_obj.content_type = MENU_CONTENT_DIR;
+            menu_obj.dir_obj = &dir_object;
+            create_menu_image(menu_path, &menu_obj, &id1, &id2, &num_max_tracks, image_filename, max_blocks);
 
             akt_track_pos = 0;
             selected_track = (INIT_TRACK << 1);
@@ -188,11 +193,15 @@ void insert_menu_image(char* menu_path, const uint8_t max_blocks)
 void insert_txt_image(char* menu_path, FILINFO* entry_info, const uint8_t max_blocks)
 {
     uint8_t num_max_tracks;
+    menu_content_t menu_obj;
 
     stop_bytetimer();
     send_byte_ready = false;            // disable VIA transfer
 
-    create_textmenu_image(menu_path, &fd, entry_info, &id1, &id2, &num_max_tracks, image_filename, max_blocks);
+    menu_obj.content_type = MENU_CONTENT_FILE;
+    menu_obj.file_obj = &fd;
+    menu_obj.file_info = entry_info;
+    create_menu_image(menu_path, &menu_obj, &id1, &id2, &num_max_tracks, image_filename, max_blocks);
 
     close_disk_image(&fd);
 
@@ -284,7 +293,9 @@ void filebrowser_update(uint8_t key_code)
         if (1 < strlen(current_path))
         {
             FILINFO fbu_dir_entry;
-            strcpy(fbu_dir_entry.fname, "..");
+            fbu_dir_entry.fname[0] = '.';
+            fbu_dir_entry.fname[1] = '.';
+            fbu_dir_entry.fname[2] = 0;
             fbu_dir_entry.fattrib = AM_DIR;
             (void) open_dir_entry(fbu_dir_entry);
             is_image_mount=false;
@@ -444,7 +455,9 @@ void filebrowser_refresh(void)
 
     if ((1 < strlen(current_path)) && (0 == fb_window_pos))
     {
-        strcpy(fb_dir_entry[0].fname, "..");
+        fb_dir_entry[0].fname[0] = '.';
+        fb_dir_entry[0].fname[1] = '.';
+        fb_dir_entry[0].fname[2] = 0;
         fb_dir_entry[0].fattrib = AM_DIR;
         ++i;
     }
