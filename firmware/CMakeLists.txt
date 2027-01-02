@@ -37,11 +37,16 @@ add_subdirectory(./buildtools)
 
 add_subdirectory(./SoftwareC64)
 
+add_subdirectory(./sounds)
+
 add_executable(1541-rePico)
 
-add_dependencies(1541-rePico GenSelector GenMenuC64 GenMenuC64Dtv GenMenuC16 GenMenuP4 GenMenuVIC20 GenIntro GenFe3loader)
+add_dependencies(1541-rePico GenShiftedWavData GenSelector GenMenuC64 GenMenuC64Dtv GenMenuC16 GenMenuP4 GenMenuVIC20 GenIntro GenFe3loader)
 
 # Add executable. Default name is the project name, version 0.1
+# Note: sound routines live in src/sound.c (header: include/sound.h).
+# They are picked up automatically by the glob below; shiftedWavData.h is
+# generated from sounds/ by the GenShiftedWavData target above.
 file(GLOB_RECURSE mysources  CONFIGURE_DEPENDS "src/*.c")
 file(GLOB_RECURSE myincludes CONFIGURE_DEPENDS "include/*.h")
 
@@ -65,6 +70,8 @@ add_subdirectory(no-OS-FatFS-SD-SDIO-SPI-RPi-Pico/src build)
 target_include_directories(1541-rePico PRIVATE
         ${PROJECT_SOURCE_DIR}/include
         ${CMAKE_CURRENT_LIST_DIR}
+        # shiftedWavData*.h generated from sounds/*.pcm by GenShiftedWavData
+        ${CMAKE_BINARY_DIR}/generated
 )
 
 # Add the standard library to the build
@@ -79,6 +86,7 @@ target_link_libraries(1541-rePico
         hardware_interp
         hardware_timer
         hardware_clocks
+        hardware_pwm
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         )
 

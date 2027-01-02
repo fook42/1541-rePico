@@ -11,6 +11,7 @@
 #include "lcd.h"
 #include "globals.h"
 #include "mymenu.h"
+#include "sound.h"
 
 // functions
 int64_t input_debounce_callback(alarm_id_t id, void *user_data);

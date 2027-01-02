@@ -10,9 +10,13 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include "pico/stdlib.h"
 #include "hardware/timer.h"
+#include "hardware/clocks.h"
+#include "hardware/pwm.h"
+#include "hardware/dma.h"
 
 #include "menu.h"
 #include "lcd.h"
@@ -20,6 +24,7 @@
 #include "gui_constants.h"
 #include "pinout.h"
 #include "globals.h"
+#include "sound.h"
 
 #define WRITEBACK_DELAY_TIME    (3000)  // ms after last write to trigger writeback to SD-Card
 

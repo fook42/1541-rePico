@@ -42,3 +42,6 @@ add_executable(tok64_tool IMPORTED GLOBAL)
 
 set_property(TARGET tok64_tool PROPERTY IMPORTED_LOCATION ${TOK64_EXECUTABLE} )
 
+# gen_shifted_wav is built by firmware/sounds/CMakeLists.txt (GenShiftedWavData),
+# which also generates the shiftedWavData*.h headers from it.
+
