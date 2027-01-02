@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Interaktive Visualisierung der 8-Bit-PCM-Daten aus firmware/include/wavData.h.
+"""Interaktive Visualisierung der 8-Bit-PCM-Daten aus firmware/sounds/*.pcm.
 
-Die Datei enthaelt ein Array:
-    const unsigned char wav_data[] = { 0x00, 0x8b, ... };
-    unsigned int wav_data_len = 441000;
-
-Die Daten sind 8-Bit-unsigned PCM mit 8 kHz Samplerate (5 Sekunden Audio).
+Die Daten sind 8-Bit-unsigned PCM mit 8 kHz Samplerate.
 
 Verwendung:
-    venv/bin/python tools/visualize_wavdata.py [--header PFADE]
+    venv/bin/python tools/visualize_wavdata.py [--pcm PFADE]
                                                [--start-sec X] [--end-sec Y]
                                                [--output diagram.png] [--no-save]
 
@@ -19,7 +15,6 @@ Interaktion (matplotlibs Standard-Toolbar):
 """
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
@@ -27,22 +22,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 SAMPLE_RATE = 8000  # 8 kHz
-HEX_RE = re.compile(r"0x([0-9a-fA-F]{2})\b")
-DEFAULT_HEADER = Path(__file__).resolve().parent.parent / "firmware" / "include" / "wavData.h"
+DEFAULT_PCM = Path(__file__).resolve().parent.parent / "firmware" / "sounds" / "song_8bit.pcm"
 
 
-def load_samples(header: Path) -> np.ndarray:
-    """Liest das unsigned-char Array aus der Header-Datei ein."""
-    text = header.read_text(encoding="utf-8", errors="replace")
-
-    # Nur den Block zwischen "wav_data[] = {" und dem abschliessenden "};
-    start = text.index("wav_data")
-    block = text[start:]
-    end = block.index("};")
-    block = block[:end]
-
-    values = np.fromiter((int(h, 16) for h in HEX_RE.findall(block)), dtype=np.uint8)
-    return values
+def load_samples(pcm: Path) -> np.ndarray:
+    """Liest die rohen 8-Bit-PCM-Daten ein."""
+    return np.frombuffer(pcm.read_bytes(), dtype=np.uint8)
 
 
 def plot(samples: np.ndarray, start_sec: float, end_sec: float, title: str) -> plt.Figure:
@@ -85,8 +70,8 @@ def plot(samples: np.ndarray, start_sec: float, end_sec: float, title: str) -> p
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--header", type=Path, default=DEFAULT_HEADER,
-                        help="Pfad zur wavData.h (Standard: %(default)s)")
+    parser.add_argument("--pcm", type=Path, default=DEFAULT_PCM,
+                        help="Pfad zur .pcm-Datei (Standard: %(default)s)")
     parser.add_argument("--start-sec", type=float, default=0.0,
                         help="Markierter Ausschnitt: Start in Sekunden (Standard: 0.0)")
     parser.add_argument("--end-sec", type=float, default=None,
@@ -98,12 +83,12 @@ def main() -> int:
                         help="Nur anzeigen, nichts speichern")
     args = parser.parse_args()
 
-    if not args.header.is_file():
-        print(f"Header nicht gefunden: {args.header}", file=sys.stderr)
+    if not args.pcm.is_file():
+        print(f"PCM-Datei nicht gefunden: {args.pcm}", file=sys.stderr)
         return 1
 
-    samples = load_samples(args.header)
-    print(f"Geladen: {len(samples)} Samples aus {args.header}")
+    samples = load_samples(args.pcm)
+    print(f"Geladen: {len(samples)} Samples aus {args.pcm}")
 
     duration = len(samples) / SAMPLE_RATE
     end = args.end_sec if args.end_sec is not None else min(1.0, duration)
@@ -112,7 +97,7 @@ def main() -> int:
               f"(Dauer: {duration:.2f}s)", file=sys.stderr)
         return 1
 
-    fig = plot(samples, args.start_sec, end, args.header.stem)
+    fig = plot(samples, args.start_sec, end, args.pcm.stem)
 
     if not args.no_save:
         out = args.output or (Path(__file__).resolve().parent / "wavData_view.png")
